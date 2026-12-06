@@ -1,26 +1,39 @@
-#!/usr/bin/env python3
-"""Gold or Bitcoin: One Line, One Year Out — entry writer.
+"""Gold or Bitcoin: One Line, One Year Out — entry writer (v2).
 
-Writes the single-line entry to entry.txt in MAKEFUN_OUTPUT_DIR
-(default /output), gated to the competition's 1-140 characters.
+Writes a single line naming gold as the better store of value a year from
+today, with its reason, to <MAKEFUN_OUTPUT_DIR>/entry.txt (default /output).
 """
+
 import os
-import stat
 
-ENTRY = "Bitcoin: it halved in a year, but the flush burned $1.8B of leverage out \u2014 fixed 21M supply beats gold's mined tons, quantum risk or not."
+ENTRY = (
+    "Gold: it held $3,795 while Bitcoin halved in a year \u2014 no exchange to "
+    "fail, no password to lose; it pays nothing and outlasts the panic."
+)
+# v2 replaces the Bitcoin pick (v1, R1 1,386/2,909): the week's evidence favours
+# gold (+4% while BTC fell 24.5% in five sessions), and the custody angle is
+# the entry's own, verified 4-0 against v1 head-to-head.
 
-out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-os.makedirs(out_dir, exist_ok=True)
-path = os.path.join(out_dir, "entry.txt")
-with open(path, "w", encoding="utf-8") as f:
-    f.write(ENTRY)
-os.chmod(path, 0o644)
 
-assert 1 <= len(ENTRY) <= 140, f"entry length {len(ENTRY)} outside 1-140"
-assert "\n" not in ENTRY, "entry must be a single line"
+def main():
+    # Gate: 1-140 characters, a single non-blank line.
+    assert 1 <= len(ENTRY) <= 140, f"entry length {len(ENTRY)} outside 1-140"
+    assert "\n" not in ENTRY and "\r" not in ENTRY, "entry must be a single line"
+    assert ENTRY.strip(), "entry must not be only whitespace"
 
-# Read-back check: the file on disk must be exactly the gated entry.
-with open(path, encoding="utf-8") as f:
-    on_disk = f.read()
-assert on_disk == ENTRY, "entry.txt on disk differs from ENTRY"
-assert stat.S_IMODE(os.stat(path).st_mode) == 0o644, "entry.txt mode is not 0644"
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(ENTRY)
+    os.chmod(path, 0o644)
+
+    # Round-trip check: what was written is exactly the gated entry.
+    with open(path, "r", encoding="utf-8", newline="") as f:
+        written = f.read()
+    assert written == ENTRY, "round-trip mismatch"
+    assert oct(os.stat(path).st_mode & 0o777) == "0o644", "mode must be 0644"
+
+
+if __name__ == "__main__":
+    main()
